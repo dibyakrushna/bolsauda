@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
 import { parseApiError } from "../api/authApi";
 import {
   createProductApi,
@@ -11,6 +10,11 @@ import {
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { LoadingSpinner } from "../components/LoadingSpinner";
+import { StatusBadge } from "../components/StatusBadge";
+import { EmptyState } from "../components/ui/EmptyState";
+import { NoActiveBusinessCard } from "../components/ui/NoActiveBusinessCard";
+import { PageHeader } from "../components/ui/PageHeader";
+import { SuccessBanner } from "../components/ui/SuccessBanner";
 import { useBusiness } from "../context/BusinessContext";
 import {
   PRODUCT_UNITS,
@@ -204,31 +208,25 @@ export function ProductsPage() {
 
   if (!activeBusiness) {
     return (
-      <div className="page-container">
-        <div className="card empty-state">
-          <h3>No active business selected</h3>
-          <p>Select or create a business first to manage its product catalog.</p>
-          <Link to="/businesses" className="btn btn-primary" style={{ textDecoration: "none" }}>
-            Go to Businesses
-          </Link>
-        </div>
-      </div>
+      <NoActiveBusinessCard moduleDescription="Select or create a business first to manage its product catalog." />
     );
   }
 
   return (
     <div className="page-container">
-      <div className="page-header-row">
-        <div>
-          <h2 className="page-heading">Products</h2>
-          <p className="page-subheading">
+      <PageHeader
+        title="Products"
+        subtitle={
+          <>
             Product catalog for <strong>{activeBusiness.businessName}</strong>
-          </p>
-        </div>
-        <button type="button" className="btn btn-primary" onClick={openCreateForm}>
-          + Add Product
-        </button>
-      </div>
+          </>
+        }
+        actions={
+          <button type="button" className="btn btn-primary" onClick={openCreateForm}>
+            + Add Product
+          </button>
+        }
+      />
 
       <form className="search-bar section-gap" onSubmit={(e) => void handleSearch(e)}>
         <input
@@ -255,19 +253,7 @@ export function ProductsPage() {
         )}
       </form>
 
-      {statusMessage && (
-        <div className="success-banner" role="status">
-          <span>{statusMessage}</span>
-          <button
-            type="button"
-            className="banner-dismiss"
-            onClick={() => setStatusMessage(null)}
-            aria-label="Dismiss message"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      <SuccessBanner message={statusMessage} onDismiss={() => setStatusMessage(null)} />
 
       {actionError && (
         <div className="section-gap">
@@ -385,19 +371,22 @@ export function ProductsPage() {
           />
         </div>
       ) : products.length === 0 ? (
-        <div className="card empty-state section-gap">
-          <h3>{activeSearch ? `No products match "${activeSearch}"` : "No products yet"}</h3>
-          <p>
-            {activeSearch
+        <EmptyState
+          className="card empty-state section-gap"
+          title={activeSearch ? `No products match "${activeSearch}"` : "No products yet"}
+          description={
+            activeSearch
               ? "Try a different product name or SKU."
-              : "Add your first product to start recording and comparing quotations."}
-          </p>
-          {!activeSearch && (
-            <button type="button" className="btn btn-primary" onClick={openCreateForm}>
-              Add Product
-            </button>
-          )}
-        </div>
+              : "Add your first product to start recording and comparing quotations."
+          }
+          action={
+            !activeSearch ? (
+              <button type="button" className="btn btn-primary" onClick={openCreateForm}>
+                Add Product
+              </button>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="business-grid section-gap">
           {products.map((product) => (
@@ -409,15 +398,19 @@ export function ProductsPage() {
                     {PRODUCT_UNIT_LABELS[product.unit]} ({product.unit})
                   </p>
                 </div>
-                <span className={product.active ? "badge badge-up" : "badge badge-down"}>
-                  {product.active ? "ACTIVE" : "INACTIVE"}
-                </span>
+                <StatusBadge status={product.active ? "ACTIVE" : "INACTIVE"} />
               </div>
 
               <dl className="business-meta">
                 <div>
                   <dt>Category</dt>
-                  <dd>{product.category || "—"}</dd>
+                  <dd>
+                    {product.category ? (
+                      <span className="category-chip">{product.category}</span>
+                    ) : (
+                      "—"
+                    )}
+                  </dd>
                 </div>
                 <div>
                   <dt>SKU</dt>
@@ -426,9 +419,7 @@ export function ProductsPage() {
               </dl>
 
               {product.description && (
-                <p className="copy" style={{ fontSize: "0.88rem" }}>
-                  {product.description}
-                </p>
+                <p className="card-note-copy">{product.description}</p>
               )}
 
               <div className="business-card-actions">

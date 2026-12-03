@@ -5,6 +5,10 @@ import { compareProductApi } from "../api/comparisonApi";
 import { listProductsApi } from "../api/productApi";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { LoadingSpinner } from "../components/LoadingSpinner";
+import { StatusBadge } from "../components/StatusBadge";
+import { EmptyState } from "../components/ui/EmptyState";
+import { NoActiveBusinessCard } from "../components/ui/NoActiveBusinessCard";
+import { PageHeader } from "../components/ui/PageHeader";
 import { useBusiness } from "../context/BusinessContext";
 import type { QuotationComparisonResponse } from "../types/comparison";
 import type { Product } from "../types/product";
@@ -76,15 +80,7 @@ export function ComparisonPage() {
 
   if (!activeBusiness) {
     return (
-      <div className="page-container">
-        <div className="card empty-state">
-          <h3>No active business selected</h3>
-          <p>Select or create a business first to compare supplier quotations.</p>
-          <Link to="/businesses" className="btn btn-primary" style={{ textDecoration: "none" }}>
-            Go to Businesses
-          </Link>
-        </div>
-      </div>
+      <NoActiveBusinessCard moduleDescription="Select or create a business first to compare supplier quotations." />
     );
   }
 
@@ -97,29 +93,32 @@ export function ComparisonPage() {
 
   return (
     <div className="page-container">
-      <div className="page-header-row">
-        <div>
-          <h2 className="page-heading">Quotation Comparison</h2>
-          <p className="page-subheading">
+      <PageHeader
+        title="Quotation Comparison"
+        subtitle={
+          <>
             Compare confirmed supplier quotations for <strong>{activeBusiness.businessName}</strong>
-          </p>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <section className="card section-gap" aria-label="Select product to compare">
         {productsLoading ? (
           <LoadingSpinner label="Loading products..." inline />
         ) : products.length === 0 ? (
-          <div className="empty-state">
-            <h3>No active products</h3>
-            <p>Add products and confirmed quotations before comparing supplier prices.</p>
-            <Link to="/products" className="btn btn-primary" style={{ textDecoration: "none" }}>
-              Go to Products
-            </Link>
-          </div>
+          <EmptyState
+            className="empty-state"
+            title="No active products"
+            description="Add products and confirmed quotations before comparing supplier prices."
+            action={
+              <Link to="/products" className="btn btn-primary">
+                Go to Products
+              </Link>
+            }
+          />
         ) : (
           <div className="compare-controls">
-            <div className="form-field" style={{ flex: 1, minWidth: "240px" }}>
+            <div className="form-field compare-select-field">
               <label htmlFor="compare-product">Select product</label>
               <select
                 id="compare-product"
@@ -179,25 +178,28 @@ export function ComparisonPage() {
             </div>
 
             {comparison.comparisons.length === 0 ? (
-              <div className="empty-state">
-                <h3>No confirmed quotations to compare</h3>
-                <p>
-                  Confirm at least one quotation containing {comparison.productName} (
-                  {comparison.unit}) to compare suppliers.
-                </p>
-              </div>
+              <EmptyState
+                className="empty-state"
+                title="No confirmed quotations to compare"
+                description={`Confirm at least one quotation containing ${comparison.productName} (${comparison.unit}) to compare suppliers.`}
+                action={
+                  <Link to="/quotations" className="btn btn-secondary btn-sm">
+                    Review Quotations
+                  </Link>
+                }
+              />
             ) : (
               <div className="table-wrap">
-                <table className="data-table">
+                <table className="data-table compare-table">
                   <thead>
                     <tr>
                       <th>Supplier</th>
                       <th>Qty</th>
-                      <th>Unit Price</th>
-                      <th>Subtotal</th>
-                      <th>Transport</th>
-                      <th>Other Charges</th>
-                      <th>Total Amount</th>
+                      <th className="col-num">Unit Price</th>
+                      <th className="col-num">Subtotal</th>
+                      <th className="col-num">Transport</th>
+                      <th className="col-num">Other Charges</th>
+                      <th className="col-num">Total Amount</th>
                       <th>Expected Delivery</th>
                       <th>Status</th>
                     </tr>
@@ -219,11 +221,11 @@ export function ComparisonPage() {
                           <td>
                             {item.quotedQuantity} {item.unit}
                           </td>
-                          <td>{formatInr(item.unitPrice)}</td>
-                          <td>{formatInr(item.subtotal)}</td>
-                          <td>{formatInr(item.transportCharge, "Unknown")}</td>
-                          <td>{formatInr(item.otherCharges, "Unknown")}</td>
-                          <td>
+                          <td className="col-num">{formatInr(item.unitPrice)}</td>
+                          <td className="col-num">{formatInr(item.subtotal)}</td>
+                          <td className="col-num">{formatInr(item.transportCharge, "Unknown")}</td>
+                          <td className="col-num">{formatInr(item.otherCharges, "Unknown")}</td>
+                          <td className="col-num">
                             {item.totalAmountComplete && item.totalAmount !== null ? (
                               <strong>{formatInr(item.totalAmount)}</strong>
                             ) : (
@@ -233,11 +235,15 @@ export function ComparisonPage() {
                           <td>{item.expectedDeliveryDate || "—"}</td>
                           <td>
                             {isLowestComplete ? (
-                              <span className="badge badge-up">Lowest Complete</span>
+                              <StatusBadge status="ACTIVE" label="Lowest Complete" variant="success" />
                             ) : item.totalAmountComplete ? (
-                              <span className="badge badge-loading">Complete</span>
+                              <StatusBadge status="COMPLETE" label="Complete" variant="neutral" />
                             ) : (
-                              <span className="badge badge-down">Incomplete Total</span>
+                              <StatusBadge
+                                status="INCOMPLETE"
+                                label="Incomplete Total"
+                                variant="warning"
+                              />
                             )}
                           </td>
                         </tr>

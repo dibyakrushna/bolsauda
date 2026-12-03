@@ -9,6 +9,10 @@ import {
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { LoadingSpinner } from "../components/LoadingSpinner";
+import { StatusBadge } from "../components/StatusBadge";
+import { EmptyState } from "../components/ui/EmptyState";
+import { PageHeader } from "../components/ui/PageHeader";
+import { SuccessBanner } from "../components/ui/SuccessBanner";
 import { useBusiness } from "../context/BusinessContext";
 import type { Business, BusinessFormPayload } from "../types/business";
 
@@ -177,31 +181,17 @@ export function BusinessesPage() {
 
   return (
     <div className="page-container">
-      <div className="page-header-row">
-        <div>
-          <h2 className="page-heading">Businesses</h2>
-          <p className="page-subheading">
-            Manage your hardware and construction-material stores and select your active workspace.
-          </p>
-        </div>
-        <button type="button" className="btn btn-primary" onClick={openCreateForm}>
-          + New Business
-        </button>
-      </div>
-
-      {statusMessage && (
-        <div className="success-banner" role="status">
-          <span>{statusMessage}</span>
-          <button
-            type="button"
-            className="banner-dismiss"
-            onClick={() => setStatusMessage(null)}
-            aria-label="Dismiss message"
-          >
-            ✕
+      <PageHeader
+        title="Businesses"
+        subtitle="Manage your hardware and construction-material stores and select your active workspace."
+        actions={
+          <button type="button" className="btn btn-primary" onClick={openCreateForm}>
+            + New Business
           </button>
-        </div>
-      )}
+        }
+      />
+
+      <SuccessBanner message={statusMessage} onDismiss={() => setStatusMessage(null)} />
 
       {actionError && (
         <div className="section-gap">
@@ -353,13 +343,16 @@ export function BusinessesPage() {
           />
         </div>
       ) : businesses.length === 0 ? (
-        <div className="card empty-state section-gap">
-          <h3>No businesses yet</h3>
-          <p>Create your first store or business to start managing suppliers and quotations.</p>
-          <button type="button" className="btn btn-primary" onClick={openCreateForm}>
-            Create your first business
-          </button>
-        </div>
+        <EmptyState
+          className="card empty-state section-gap"
+          title="No businesses yet"
+          description="Create your first store or business to start managing suppliers and quotations."
+          action={
+            <button type="button" className="btn btn-primary" onClick={openCreateForm}>
+              Create your first business
+            </button>
+          }
+        />
       ) : (
         <div className="business-grid section-gap">
           {businesses.map((business) => {
@@ -375,10 +368,8 @@ export function BusinessesPage() {
                     <p className="business-card-type">{business.businessType}</p>
                   </div>
                   <div className="pill-group">
-                    {isSelected && <span className="badge badge-up">Active Workspace</span>}
-                    <span className={business.active ? "badge badge-up" : "badge badge-down"}>
-                      {business.active ? "ACTIVE" : "INACTIVE"}
-                    </span>
+                    {isSelected && <StatusBadge status="ACTIVE" label="Active Workspace" />}
+                    <StatusBadge status={business.active ? "ACTIVE" : "INACTIVE"} />
                   </div>
                 </div>
 

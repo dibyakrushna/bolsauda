@@ -4,6 +4,7 @@ import { extractQuotationFromTextApi, extractQuotationFromVoiceApi } from "../ap
 import { parseApiError } from "../api/authApi";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { LoadingSpinner } from "../components/LoadingSpinner";
+import { PageHeader } from "../components/ui/PageHeader";
 import { AudioFileUploader } from "../components/voice/AudioFileUploader";
 import { VoiceQuotationEditor } from "../components/voice/VoiceQuotationEditor";
 import { VoiceRecorder } from "../components/voice/VoiceRecorder";
@@ -175,22 +176,17 @@ export function VoiceQuotationPage() {
   }
 
   return (
-    <div className="stack-lg">
-      <div className="page-header">
-        <div>
-          <span className="wispr-eyebrow">Voice-First Quotation Studio</span>
-          <h1>Voice Quotation Assistant</h1>
-          <p className="muted">
-            Capture a supplier quote by voice, pasted text, or audio file — then verify every
-            extracted field before saving.
-          </p>
-        </div>
-        <div className="inline-actions">
+    <div className="page-container">
+      <PageHeader
+        eyebrow="Voice-First Quotation Studio"
+        title="Voice Quotation Assistant"
+        subtitle="Capture a supplier quote by voice, pasted text, or audio file — then verify every extracted field before saving."
+        actions={
           <Link to="/quotations" className="btn btn-secondary">
             View Quotations
           </Link>
-        </div>
-      </div>
+        }
+      />
 
       <section className="card wispr-studio-card" aria-label="Quotation Input Studio">
         <div className="wispr-studio-top">

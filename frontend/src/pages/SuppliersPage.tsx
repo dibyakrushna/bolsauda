@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
 import { parseApiError } from "../api/authApi";
 import {
   createSupplierApi,
@@ -12,6 +11,11 @@ import {
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { LoadingSpinner } from "../components/LoadingSpinner";
+import { StatusBadge } from "../components/StatusBadge";
+import { EmptyState } from "../components/ui/EmptyState";
+import { NoActiveBusinessCard } from "../components/ui/NoActiveBusinessCard";
+import { PageHeader } from "../components/ui/PageHeader";
+import { SuccessBanner } from "../components/ui/SuccessBanner";
 import { useBusiness } from "../context/BusinessContext";
 import type { Supplier, SupplierFormPayload } from "../types/supplier";
 
@@ -238,31 +242,25 @@ export function SuppliersPage() {
 
   if (!activeBusiness) {
     return (
-      <div className="page-container">
-        <div className="card empty-state">
-          <h3>No active business selected</h3>
-          <p>Select or create a business first to manage its suppliers.</p>
-          <Link to="/businesses" className="btn btn-primary" style={{ textDecoration: "none" }}>
-            Go to Businesses
-          </Link>
-        </div>
-      </div>
+      <NoActiveBusinessCard moduleDescription="Select or create a business first to manage its suppliers." />
     );
   }
 
   return (
     <div className="page-container">
-      <div className="page-header-row">
-        <div>
-          <h2 className="page-heading">Suppliers</h2>
-          <p className="page-subheading">
+      <PageHeader
+        title="Suppliers"
+        subtitle={
+          <>
             Suppliers for <strong>{activeBusiness.businessName}</strong>
-          </p>
-        </div>
-        <button type="button" className="btn btn-primary" onClick={openCreateForm}>
-          + Add Supplier
-        </button>
-      </div>
+          </>
+        }
+        actions={
+          <button type="button" className="btn btn-primary" onClick={openCreateForm}>
+            + Add Supplier
+          </button>
+        }
+      />
 
       <form className="search-bar section-gap" onSubmit={(e) => void handleSearch(e)}>
         <input
@@ -289,19 +287,7 @@ export function SuppliersPage() {
         )}
       </form>
 
-      {statusMessage && (
-        <div className="success-banner" role="status">
-          <span>{statusMessage}</span>
-          <button
-            type="button"
-            className="banner-dismiss"
-            onClick={() => setStatusMessage(null)}
-            aria-label="Dismiss message"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      <SuccessBanner message={statusMessage} onDismiss={() => setStatusMessage(null)} />
 
       {actionError && (
         <div className="section-gap">
@@ -459,19 +445,22 @@ export function SuppliersPage() {
           />
         </div>
       ) : suppliers.length === 0 ? (
-        <div className="card empty-state section-gap">
-          <h3>{activeSearch ? `No suppliers match "${activeSearch}"` : "No suppliers yet"}</h3>
-          <p>
-            {activeSearch
+        <EmptyState
+          className="card empty-state section-gap"
+          title={activeSearch ? `No suppliers match "${activeSearch}"` : "No suppliers yet"}
+          description={
+            activeSearch
               ? "Try a different supplier name or phone number."
-              : "Add your first supplier to start recording quotations."}
-          </p>
-          {!activeSearch && (
-            <button type="button" className="btn btn-primary" onClick={openCreateForm}>
-              Add Supplier
-            </button>
-          )}
-        </div>
+              : "Add your first supplier to start recording quotations."
+          }
+          action={
+            !activeSearch ? (
+              <button type="button" className="btn btn-primary" onClick={openCreateForm}>
+                Add Supplier
+              </button>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="business-grid section-gap">
           {suppliers.map((supplier) => (
@@ -481,9 +470,7 @@ export function SuppliersPage() {
                   <h3 className="business-card-title">{supplier.supplierName}</h3>
                   <p className="business-card-type">{supplier.phoneNumber}</p>
                 </div>
-                <span className={supplier.active ? "badge badge-up" : "badge badge-down"}>
-                  {supplier.active ? "ACTIVE" : "INACTIVE"}
-                </span>
+                <StatusBadge status={supplier.active ? "ACTIVE" : "INACTIVE"} />
               </div>
 
               <dl className="business-meta">

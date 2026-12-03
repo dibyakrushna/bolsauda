@@ -14,6 +14,11 @@ import { listSuppliersApi } from "../api/supplierApi";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { LoadingSpinner } from "../components/LoadingSpinner";
+import { StatusBadge } from "../components/StatusBadge";
+import { EmptyState } from "../components/ui/EmptyState";
+import { NoActiveBusinessCard } from "../components/ui/NoActiveBusinessCard";
+import { PageHeader } from "../components/ui/PageHeader";
+import { SuccessBanner } from "../components/ui/SuccessBanner";
 import { useBusiness } from "../context/BusinessContext";
 import { PRODUCT_UNITS, type Product, type ProductUnit } from "../types/product";
 import type {
@@ -45,12 +50,6 @@ const DECIMAL_2_RE = /^\d+(\.\d{1,2})?$/;
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
-}
-
-function statusBadgeClass(status: QuotationStatus): string {
-  if (status === "CONFIRMED") return "badge badge-up";
-  if (status === "REJECTED" || status === "EXPIRED") return "badge badge-down";
-  return "badge badge-loading";
 }
 
 export function QuotationsPage() {
@@ -389,36 +388,35 @@ export function QuotationsPage() {
 
   if (!activeBusiness) {
     return (
-      <div className="page-container">
-        <div className="card empty-state">
-          <h3>No active business selected</h3>
-          <p>Select or create a business first to manage quotations.</p>
-          <Link to="/businesses" className="btn btn-primary" style={{ textDecoration: "none" }}>
-            Go to Businesses
-          </Link>
-        </div>
-      </div>
+      <NoActiveBusinessCard moduleDescription="Select or create a business first to manage quotations." />
     );
   }
 
   return (
     <div className="page-container">
-      <div className="page-header-row">
-        <div>
-          <h2 className="page-heading">Quotations</h2>
-          <p className="page-subheading">
+      <PageHeader
+        title="Quotations"
+        subtitle={
+          <>
             Supplier quotations for <strong>{activeBusiness.businessName}</strong>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={openCreateForm}
-          disabled={suppliers.length === 0 || products.length === 0}
-        >
-          + New Quotation
-        </button>
-      </div>
+          </>
+        }
+        actions={
+          <>
+            <Link to="/quotations/voice" className="btn btn-secondary">
+              Voice Quotation
+            </Link>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={openCreateForm}
+              disabled={suppliers.length === 0 || products.length === 0}
+            >
+              + New Quotation
+            </button>
+          </>
+        }
+      />
 
       {!loading && (suppliers.length === 0 || products.length === 0) && (
         <div className="card section-gap">
@@ -428,19 +426,7 @@ export function QuotationsPage() {
         </div>
       )}
 
-      {statusMessage && (
-        <div className="success-banner" role="status">
-          <span>{statusMessage}</span>
-          <button
-            type="button"
-            className="banner-dismiss"
-            onClick={() => setStatusMessage(null)}
-            aria-label="Dismiss message"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      <SuccessBanner message={statusMessage} onDismiss={() => setStatusMessage(null)} />
 
       {actionError && (
         <div className="section-gap">
@@ -704,10 +690,26 @@ export function QuotationsPage() {
           />
         </div>
       ) : quotations.length === 0 ? (
-        <div className="card empty-state section-gap">
-          <h3>No quotations recorded yet</h3>
-          <p>Create a quotation from a supplier to track prices, charges, and delivery dates.</p>
-        </div>
+        <EmptyState
+          className="card empty-state section-gap"
+          title="No quotations recorded yet"
+          description="Create a quotation from a supplier to track prices, charges, and delivery dates."
+          action={
+            <>
+              <Link to="/quotations/voice" className="btn btn-primary">
+                Create via Voice
+              </Link>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={openCreateForm}
+                disabled={suppliers.length === 0 || products.length === 0}
+              >
+                + New Quotation
+              </button>
+            </>
+          }
+        />
       ) : (
         <div className="business-grid section-gap">
           {quotations.map((quotation) => (
@@ -720,17 +722,17 @@ export function QuotationsPage() {
                     {quotation.quotationDate}
                   </p>
                 </div>
-                <span className={statusBadgeClass(quotation.status)}>{quotation.status}</span>
+                <StatusBadge status={quotation.status} />
               </div>
 
               <dl className="business-meta">
                 <div>
                   <dt>Subtotal</dt>
-                  <dd>{formatInr(quotation.subtotal)}</dd>
+                  <dd className="tabular-nums">{formatInr(quotation.subtotal)}</dd>
                 </div>
                 <div>
                   <dt>Final Total</dt>
-                  <dd>
+                  <dd className="tabular-nums">
                     {quotation.totalAmountComplete && quotation.totalAmount !== null ? (
                       formatInr(quotation.totalAmount)
                     ) : (
@@ -853,7 +855,7 @@ export function QuotationsPage() {
                 </dl>
 
                 {selectedDetails.notes && (
-                  <p className="copy section-gap" style={{ fontSize: "0.9rem" }}>
+                  <p className="card-note-copy section-gap">
                     <strong>Notes:</strong> {selectedDetails.notes}
                   </p>
                 )}

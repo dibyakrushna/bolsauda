@@ -43,15 +43,15 @@ const EMPTY_DATA: DashboardDataset = {
 };
 
 function quotationBadgeClass(status: QuotationStatus): string {
-  if (status === "CONFIRMED") return "badge badge-up";
-  if (status === "REJECTED" || status === "EXPIRED") return "badge badge-down";
-  return "badge badge-loading";
+  if (status === "CONFIRMED") return "badge badge-up badge-success";
+  if (status === "REJECTED" || status === "EXPIRED") return "badge badge-down badge-danger";
+  return "badge badge-loading badge-warning";
 }
 
 function purchaseBadgeClass(status: PurchaseStatus): string {
-  if (status === "DELIVERED") return "badge badge-up";
-  if (status === "CANCELLED") return "badge badge-down";
-  return "badge badge-loading";
+  if (status === "DELIVERED") return "badge badge-up badge-success";
+  if (status === "CANCELLED") return "badge badge-down badge-danger";
+  return "badge badge-loading badge-warning";
 }
 
 function formatPurchaseStatusLabel(status: PurchaseStatus): string {
@@ -347,7 +347,7 @@ export function HomePage() {
         : `${metrics.inactiveProducts} inactive`;
 
   return (
-    <div className="dash-root">
+    <div className="page-container dash-root">
       {/* 1. Dashboard Header */}
       <section className="dash-header-card">
         <div className="dash-header-main">

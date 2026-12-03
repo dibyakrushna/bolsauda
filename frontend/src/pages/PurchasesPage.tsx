@@ -15,6 +15,11 @@ import { listSuppliersApi } from "../api/supplierApi";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { LoadingSpinner } from "../components/LoadingSpinner";
+import { StatusBadge } from "../components/StatusBadge";
+import { EmptyState } from "../components/ui/EmptyState";
+import { NoActiveBusinessCard } from "../components/ui/NoActiveBusinessCard";
+import { PageHeader } from "../components/ui/PageHeader";
+import { SuccessBanner } from "../components/ui/SuccessBanner";
 import { useBusiness } from "../context/BusinessContext";
 import { PRODUCT_UNITS, type Product, type ProductUnit } from "../types/product";
 import type {
@@ -45,12 +50,6 @@ const DECIMAL_2_RE = /^\d+(\.\d{1,2})?$/;
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
-}
-
-function purchaseStatusBadge(status: PurchaseStatus): string {
-  if (status === "DELIVERED" || status === "CONFIRMED") return "badge badge-up";
-  if (status === "CANCELLED") return "badge badge-down";
-  return "badge badge-loading";
 }
 
 function isTerminalStatus(status: PurchaseStatus): boolean {
@@ -418,36 +417,30 @@ export function PurchasesPage() {
 
   if (!activeBusiness) {
     return (
-      <div className="page-container">
-        <div className="card empty-state">
-          <h3>No active business selected</h3>
-          <p>Select or create a business first to manage purchases.</p>
-          <Link to="/businesses" className="btn btn-primary" style={{ textDecoration: "none" }}>
-            Go to Businesses
-          </Link>
-        </div>
-      </div>
+      <NoActiveBusinessCard moduleDescription="Select or create a business first to manage purchases." />
     );
   }
 
   return (
     <div className="page-container">
-      <div className="page-header-row">
-        <div>
-          <h2 className="page-heading">Purchases</h2>
-          <p className="page-subheading">
+      <PageHeader
+        title="Purchases"
+        subtitle={
+          <>
             Purchase orders and deliveries for <strong>{activeBusiness.businessName}</strong>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={openCreateForm}
-          disabled={suppliers.length === 0 || products.length === 0}
-        >
-          + New Purchase
-        </button>
-      </div>
+          </>
+        }
+        actions={
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={openCreateForm}
+            disabled={suppliers.length === 0 || products.length === 0}
+          >
+            + New Purchase
+          </button>
+        }
+      />
 
       {!loading && (suppliers.length === 0 || products.length === 0) && (
         <div className="card section-gap">
@@ -457,19 +450,7 @@ export function PurchasesPage() {
         </div>
       )}
 
-      {statusMessage && (
-        <div className="success-banner" role="status">
-          <span>{statusMessage}</span>
-          <button
-            type="button"
-            className="banner-dismiss"
-            onClick={() => setStatusMessage(null)}
-            aria-label="Dismiss message"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      <SuccessBanner message={statusMessage} onDismiss={() => setStatusMessage(null)} />
 
       {actionError && (
         <div className="section-gap">
@@ -800,10 +781,26 @@ export function PurchasesPage() {
           />
         </div>
       ) : purchases.length === 0 ? (
-        <div className="card empty-state section-gap">
-          <h3>No purchases recorded yet</h3>
-          <p>Create a purchase order to track supplier deliveries and totals.</p>
-        </div>
+        <EmptyState
+          className="card empty-state section-gap"
+          title="No purchases recorded yet"
+          description="Convert a confirmed supplier quotation into a purchase order, or create one manually to track deliveries and totals."
+          action={
+            <>
+              <Link to="/quotations" className="btn btn-secondary">
+                Review Confirmed Quotations
+              </Link>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={openCreateForm}
+                disabled={suppliers.length === 0 || products.length === 0}
+              >
+                + New Purchase
+              </button>
+            </>
+          }
+        />
       ) : (
         <div className="business-grid section-gap">
           {purchases.map((purchase) => {
@@ -818,13 +815,23 @@ export function PurchasesPage() {
                       {purchase.purchaseDate}
                     </p>
                   </div>
-                  <span className={purchaseStatusBadge(purchase.status)}>{purchase.status}</span>
+                  <StatusBadge
+                    status={purchase.status}
+                    label={purchase.status.replace(/_/g, " ")}
+                    variant={
+                      purchase.status === "DELIVERED"
+                        ? "success"
+                        : purchase.status === "CANCELLED"
+                          ? "danger"
+                          : "warning"
+                    }
+                  />
                 </div>
 
                 <dl className="business-meta">
                   <div>
                     <dt>Total Amount</dt>
-                    <dd>{formatInr(purchase.totalAmount)}</dd>
+                    <dd className="tabular-nums">{formatInr(purchase.totalAmount)}</dd>
                   </div>
                   <div>
                     <dt>Expected Delivery</dt>
@@ -947,7 +954,7 @@ export function PurchasesPage() {
                 </dl>
 
                 {selectedDetails.notes && (
-                  <p className="copy section-gap" style={{ fontSize: "0.9rem" }}>
+                  <p className="card-note-copy section-gap">
                     <strong>Notes:</strong> {selectedDetails.notes}
                   </p>
                 )}
