@@ -1,6 +1,6 @@
 import type { Product } from "../types/product";
 import type { Purchase } from "../types/purchase";
-import type { Quotation } from "../types/quotation";
+import type { Quotation, QuotationStatus } from "../types/quotation";
 import type { Supplier } from "../types/supplier";
 
 export interface DashboardMetrics {
@@ -353,6 +353,42 @@ export function getRecentQuotations(quotations: Quotation[], limit = 5): Quotati
       return parseSortTimestamp(b.createdAt) - parseSortTimestamp(a.createdAt);
     })
     .slice(0, limit);
+}
+
+export type QuotationStatusFilter = "ALL" | QuotationStatus;
+
+/**
+ * Filters quotations by search text (supplier, quote #, or item names) and status,
+ * returning the newest matching rows up to the specified limit.
+ */
+export function filterQuotations(
+  quotations: Quotation[],
+  filters: { query?: string; status?: QuotationStatusFilter },
+  limit = 5,
+): { matches: Quotation[]; totalMatches: number } {
+  const normalizedQuery = filters.query?.trim().toLowerCase() ?? "";
+  const statusFilter = filters.status ?? "ALL";
+
+  const matched = quotations.filter((quotation) => {
+    if (statusFilter !== "ALL" && quotation.status !== statusFilter) {
+      return false;
+    }
+    if (!normalizedQuery) {
+      return true;
+    }
+    const supplierMatch = quotation.supplierName.toLowerCase().includes(normalizedQuery);
+    const numberMatch = quotation.quotationNumber?.toLowerCase().includes(normalizedQuery) ?? false;
+    const itemMatch =
+      Array.isArray(quotation.items) &&
+      quotation.items.some((item) => item.productName.toLowerCase().includes(normalizedQuery));
+    return supplierMatch || numberMatch || itemMatch;
+  });
+
+  const sorted = getRecentQuotations(matched, matched.length);
+  return {
+    matches: sorted.slice(0, limit),
+    totalMatches: sorted.length,
+  };
 }
 
 /**

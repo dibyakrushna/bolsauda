@@ -10,6 +10,7 @@ const { createServer } = await import(
 
 let server;
 let dashboardMetrics;
+let formatters;
 let healthApi;
 
 describe("Dashboard procurement metrics, analytics, alerts & health", () => {
@@ -21,6 +22,7 @@ describe("Dashboard procurement metrics, analytics, alerts & health", () => {
       optimizeDeps: { noDiscovery: true },
     });
     dashboardMetrics = await server.ssrLoadModule("/src/utils/dashboardMetrics.ts");
+    formatters = await server.ssrLoadModule("/src/utils/formatters.ts");
     healthApi = await server.ssrLoadModule("/src/api/healthApi.ts");
   });
 
@@ -234,6 +236,40 @@ describe("Dashboard procurement metrics, analytics, alerts & health", () => {
       "Good morning, Dibya Kumar",
     );
     assert.match(dashboardMetrics.formatShortDate("2026-12-01"), /01\s+Dec\s+2026/);
+  });
+
+  it("filters quotations by supplier, number, item name, and status and formats INR with Indian grouping", () => {
+    const quotes = [
+      {
+        id: "q1",
+        supplierName: "Ramesh Traders",
+        quotationNumber: "RT-101",
+        status: "DRAFT",
+        quotationDate: "2026-12-01",
+        createdAt: "2026-12-01T10:00:00Z",
+        items: [{ productName: "UltraTech Cement" }],
+      },
+      {
+        id: "q2",
+        supplierName: "Balaji Steel",
+        quotationNumber: "BS-202",
+        status: "CONFIRMED",
+        quotationDate: "2026-12-02",
+        createdAt: "2026-12-02T10:00:00Z",
+        items: [{ productName: "TMT Steel 12mm" }],
+      },
+    ];
+
+    const byItem = dashboardMetrics.filterQuotations(quotes, { query: "cement", status: "ALL" });
+    assert.equal(byItem.totalMatches, 1);
+    assert.equal(byItem.matches[0].id, "q1");
+
+    const byStatus = dashboardMetrics.filterQuotations(quotes, { query: "", status: "CONFIRMED" });
+    assert.equal(byStatus.totalMatches, 1);
+    assert.equal(byStatus.matches[0].id, "q2");
+
+    assert.equal(formatters.formatInr(125000), "₹1,25,000.00");
+    assert.equal(formatters.formatInrWhole(125000), "₹1,25,000");
   });
 
   it("unwraps root HealthStatusResponse and reports accurate Frontend, Backend, DB, and AI statuses", async () => {

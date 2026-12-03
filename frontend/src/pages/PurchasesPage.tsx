@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { parseApiError } from "../api/authApi";
 import { listProductsApi } from "../api/productApi";
 import {
@@ -60,6 +60,8 @@ function isTerminalStatus(status: PurchaseStatus): boolean {
 export function PurchasesPage() {
   const { activeBusiness } = useBusiness();
   const businessId = activeBusiness?.id;
+  const [searchParams] = useSearchParams();
+  const requestedPurchaseId = searchParams.get("purchaseId");
 
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -117,19 +119,39 @@ export function PurchasesPage() {
     }
   }, [businessId]);
 
+  const handleViewDetails = useCallback(async (id: string) => {
+    if (!businessId) return;
+    setDetailsLoading(true);
+    setDetailsError(null);
+    try {
+      const details = await getPurchaseApi(id, businessId);
+      setSelectedDetails(details);
+    } catch (err) {
+      setDetailsError(parseApiError(err, "Unable to load purchase details.").message);
+    } finally {
+      setDetailsLoading(false);
+    }
+  }, [businessId]);
+
   useEffect(() => {
     setCreateOpen(false);
     setEditingPurchase(null);
-    setSelectedDetails(null);
-    if (businessId) {
-      void loadData();
-    } else {
+    if (!businessId) {
+      setSelectedDetails(null);
       setPurchases([]);
       setSuppliers([]);
       setProducts([]);
       setQuotations([]);
+      return;
     }
-  }, [businessId, loadData]);
+
+    void loadData();
+    if (requestedPurchaseId) {
+      void handleViewDetails(requestedPurchaseId);
+    } else {
+      setSelectedDetails(null);
+    }
+  }, [businessId, handleViewDetails, loadData, requestedPurchaseId]);
 
   const supplierQuotations = quotations.filter((q) => q.supplierId === supplierId);
 
@@ -310,20 +332,6 @@ export function PurchasesPage() {
       setEditError(parseApiError(err, "Unable to update purchase.").message);
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleViewDetails = async (id: string) => {
-    if (!businessId) return;
-    setDetailsLoading(true);
-    setDetailsError(null);
-    try {
-      const details = await getPurchaseApi(id, businessId);
-      setSelectedDetails(details);
-    } catch (err) {
-      setDetailsError(parseApiError(err, "Unable to load purchase details.").message);
-    } finally {
-      setDetailsLoading(false);
     }
   };
 

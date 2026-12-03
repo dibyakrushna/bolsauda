@@ -19,13 +19,14 @@ import {
   computeAttentionRequired,
   computeDashboardMetrics,
   computeMonthlyAnalytics,
+  filterQuotations,
   formatDashboardDate,
   formatShortDate,
   getGreeting,
   getRecentPurchases,
-  getRecentQuotations,
+  type QuotationStatusFilter,
 } from "../utils/dashboardMetrics";
-import { formatInr } from "../utils/formatters";
+import { formatInr, formatInrWhole } from "../utils/formatters";
 
 interface DashboardDataset {
   quotations: Quotation[];
@@ -90,22 +91,6 @@ function formatPurchaseDelivery(purchase: Purchase): string {
   return "Date not set";
 }
 
-function formatCompactInr(value: number): string {
-  if (!Number.isFinite(value) || value === 0) {
-    return "₹0";
-  }
-  if (value >= 10_000_000) {
-    return `₹${(value / 10_000_000).toFixed(1)}Cr`;
-  }
-  if (value >= 100_000) {
-    return `₹${(value / 100_000).toFixed(1)}L`;
-  }
-  if (value >= 1_000) {
-    return `₹${(value / 1_000).toFixed(1)}k`;
-  }
-  return formatInr(value);
-}
-
 interface KpiCardProps {
   label: string;
   value: string | number;
@@ -126,7 +111,12 @@ function KpiCard({ label, value, hint, meta, to, icon }: KpiCardProps) {
       </div>
       <div className="dash-kpi-value tabular-nums">{value}</div>
       <div className="dash-kpi-hint">{hint}</div>
-      <div className="dash-kpi-meta">{meta}</div>
+      <div className="dash-kpi-meta">
+        <span>{meta}</span>
+        <span className="dash-kpi-arrow" aria-hidden="true">
+          →
+        </span>
+      </div>
     </Link>
   );
 }
@@ -166,6 +156,8 @@ export function HomePage() {
   const [dataset, setDataset] = useState<DashboardDataset>(EMPTY_DATA);
   const [dataLoading, setDataLoading] = useState(false);
   const [dataError, setDataError] = useState<string | null>(null);
+  const [quoteSearch, setQuoteSearch] = useState("");
+  const [quoteStatusFilter, setQuoteStatusFilter] = useState<QuotationStatusFilter>("ALL");
 
   const [systemHealth, setSystemHealth] = useState<SystemHealthSummary | null>(null);
   const [healthLoading, setHealthLoading] = useState(true);
@@ -196,6 +188,8 @@ export function HomePage() {
   }, []);
 
   useEffect(() => {
+    setQuoteSearch("");
+    setQuoteStatusFilter("ALL");
     if (!businessId) {
       setDataset(EMPTY_DATA);
       setDataError(null);
@@ -217,7 +211,13 @@ export function HomePage() {
     quotations: dataset.quotations,
     purchases: dataset.purchases,
   });
-  const recentQuotations = getRecentQuotations(dataset.quotations, 5);
+  const recentQuotationResult = filterQuotations(
+    dataset.quotations,
+    { query: quoteSearch, status: quoteStatusFilter },
+    5,
+  );
+  const recentQuotations = recentQuotationResult.matches;
+  const hasQuoteFilter = quoteSearch.trim().length > 0 || quoteStatusFilter !== "ALL";
   const recentPurchases = getRecentPurchases(dataset.purchases, 5);
   const todayLabel = formatDashboardDate();
   const greeting = getGreeting(user?.fullName);
@@ -568,21 +568,23 @@ export function HomePage() {
                       <li key={quotation.id}>
                         <Link
                           to={`/quotations?quotationId=${encodeURIComponent(quotation.id)}`}
-                          className="dash-attention-link"
+                          className="dash-attention-row-link"
                         >
-                          <span className="dash-attention-item-title">
-                            {quotation.supplierName}
+                          <span className="dash-attention-link">
+                            <span className="dash-attention-item-title">
+                              {quotation.supplierName}
+                            </span>
+                            <span className="dash-attention-item-sub">
+                              {quotation.quotationNumber || "Unnumbered"} ·{" "}
+                              {formatShortDate(quotation.quotationDate)}
+                            </span>
                           </span>
-                          <span className="dash-attention-item-sub">
-                            {quotation.quotationNumber || "Unnumbered"} ·{" "}
-                            {formatShortDate(quotation.quotationDate)}
+                          <span className="dash-attention-tag tabular-nums">
+                            {quotation.totalAmountComplete && quotation.totalAmount !== null
+                              ? formatInr(quotation.totalAmount)
+                              : "Incomplete"}
                           </span>
                         </Link>
-                        <span className="dash-attention-tag tabular-nums">
-                          {quotation.totalAmountComplete && quotation.totalAmount !== null
-                            ? formatInr(quotation.totalAmount)
-                            : "Incomplete"}
-                        </span>
                       </li>
                     ))}
                   </ul>
@@ -625,22 +627,27 @@ export function HomePage() {
                   <ul className="dash-attention-list">
                     {attention.pendingDeliveries.slice(0, 3).map(({ purchase, isOverdue }) => (
                       <li key={purchase.id}>
-                        <Link to="/purchases" className="dash-attention-link">
-                          <span className="dash-attention-item-title">
-                            {purchase.supplierName}
+                        <Link
+                          to={`/purchases?purchaseId=${encodeURIComponent(purchase.id)}`}
+                          className="dash-attention-row-link"
+                        >
+                          <span className="dash-attention-link">
+                            <span className="dash-attention-item-title">
+                              {purchase.supplierName}
+                            </span>
+                            <span className="dash-attention-item-sub">
+                              {purchase.purchaseNumber || "Order"} ·{" "}
+                              {purchase.expectedDeliveryDate
+                                ? `${isOverdue ? "Overdue since" : "Due"} ${formatShortDate(purchase.expectedDeliveryDate)}`
+                                : "No delivery date"}
+                            </span>
                           </span>
-                          <span className="dash-attention-item-sub">
-                            {purchase.purchaseNumber || "Order"} ·{" "}
-                            {purchase.expectedDeliveryDate
-                              ? `${isOverdue ? "Overdue since" : "Due"} ${formatShortDate(purchase.expectedDeliveryDate)}`
-                              : "No delivery date"}
+                          <span
+                            className={isOverdue ? "badge badge-down" : "badge badge-loading"}
+                          >
+                            {isOverdue ? "Overdue" : formatPurchaseStatusLabel(purchase.status)}
                           </span>
                         </Link>
-                        <span
-                          className={isOverdue ? "badge badge-down" : "badge badge-loading"}
-                        >
-                          {isOverdue ? "Overdue" : formatPurchaseStatusLabel(purchase.status)}
-                        </span>
                       </li>
                     ))}
                   </ul>
@@ -679,18 +686,20 @@ export function HomePage() {
                         <li key={quotation.id}>
                           <Link
                             to={`/quotations?quotationId=${encodeURIComponent(quotation.id)}`}
-                            className="dash-attention-link"
+                            className="dash-attention-row-link"
                           >
-                            <span className="dash-attention-item-title">
-                              {quotation.supplierName}
+                            <span className="dash-attention-link">
+                              <span className="dash-attention-item-title">
+                                {quotation.supplierName}
+                              </span>
+                              <span className="dash-attention-item-sub">
+                                Missing: {missingFields.join(", ")}
+                              </span>
                             </span>
-                            <span className="dash-attention-item-sub">
-                              Missing: {missingFields.join(", ")}
+                            <span className={quotationBadgeClass(quotation.status)}>
+                              {quotation.status}
                             </span>
                           </Link>
-                          <span className={quotationBadgeClass(quotation.status)}>
-                            {quotation.status}
-                          </span>
                         </li>
                       ))}
                   </ul>
@@ -755,7 +764,9 @@ export function HomePage() {
                     <div className="dash-analytics-stat">
                       <span>Period Purchase Value</span>
                       <strong className="tabular-nums">
-                        {formatInr(monthlyAnalytics.totalPurchaseValue)}
+                        {monthlyAnalytics.totalPurchases > 0
+                          ? formatInr(monthlyAnalytics.totalPurchaseValue)
+                          : "No purchases yet"}
                       </strong>
                     </div>
                     <div className="dash-analytics-stat">
@@ -766,6 +777,23 @@ export function HomePage() {
                       </strong>
                     </div>
                   </div>
+
+                  {monthlyAnalytics.totalPurchases === 0 && (
+                    <div className="dash-analytics-callout" role="note">
+                      <span>
+                        Purchase spending will appear here after a confirmed quotation is converted
+                        into a purchase. Showing recorded monthly quotation activity below.
+                      </span>
+                      <div className="dash-analytics-callout-links">
+                        <Link to="/quotations" className="dash-row-link">
+                          Review quotations →
+                        </Link>
+                        <Link to="/purchases" className="dash-row-link">
+                          Create purchase →
+                        </Link>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="dash-chart-frame" role="region" aria-label="Monthly comparison chart">
                     <div className="dash-chart-grid">
@@ -784,7 +812,7 @@ export function HomePage() {
                             <div className="dash-chart-bars">
                               <div className="dash-bar-slot">
                                 <span className="dash-bar-val tabular-nums">
-                                  {formatCompactInr(point.purchaseValue)}
+                                  {formatInrWhole(point.purchaseValue)}
                                 </span>
                                 <div className="dash-bar-track">
                                   <div
@@ -809,7 +837,10 @@ export function HomePage() {
                             </div>
                             <div className="dash-chart-label">{point.label}</div>
                             <div className="dash-chart-sub tabular-nums">
-                              {formatInr(point.purchaseValue)} · {point.quotationCount}{" "}
+                              {point.purchaseCount > 0
+                                ? formatInr(point.purchaseValue)
+                                : "No purchases"}{" "}
+                              · {point.quotationCount}{" "}
                               {point.quotationCount === 1 ? "quote" : "quotes"}
                             </div>
                           </div>
@@ -843,7 +874,9 @@ export function HomePage() {
                 <div>
                   <h3>Recent Quotations</h3>
                   <p className="dash-panel-subtitle">
-                    Latest {recentQuotations.length} of {metrics.totalQuotations} supplier quotes
+                    {hasQuoteFilter
+                      ? `Showing ${recentQuotations.length} of ${recentQuotationResult.totalMatches} matching quotes`
+                      : `Latest ${recentQuotations.length} of ${metrics.totalQuotations} supplier quotes`}
                   </p>
                 </div>
                 <Link to="/quotations" className="btn btn-secondary btn-sm">
@@ -851,7 +884,44 @@ export function HomePage() {
                 </Link>
               </div>
 
-              {recentQuotations.length === 0 ? (
+              {dataset.quotations.length > 0 && (
+                <div className="dash-filter-bar">
+                  <input
+                    type="search"
+                    value={quoteSearch}
+                    onChange={(e) => setQuoteSearch(e.target.value)}
+                    placeholder="Search supplier, quote # or item..."
+                    aria-label="Search recent quotations"
+                  />
+                  <select
+                    value={quoteStatusFilter}
+                    onChange={(e) =>
+                      setQuoteStatusFilter(e.target.value as QuotationStatusFilter)
+                    }
+                    aria-label="Filter quotations by status"
+                  >
+                    <option value="ALL">All Statuses</option>
+                    <option value="DRAFT">Draft</option>
+                    <option value="CONFIRMED">Confirmed</option>
+                    <option value="REJECTED">Rejected</option>
+                    <option value="EXPIRED">Expired</option>
+                  </select>
+                  {hasQuoteFilter && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setQuoteSearch("");
+                        setQuoteStatusFilter("ALL");
+                      }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {dataset.quotations.length === 0 ? (
                 <div className="dash-empty-box">
                   <p>No quotations recorded for {activeBusiness.businessName} yet.</p>
                   <div className="dash-empty-actions">
@@ -861,6 +931,22 @@ export function HomePage() {
                     <Link to="/quotations" className="btn btn-secondary btn-sm">
                       Add Manually
                     </Link>
+                  </div>
+                </div>
+              ) : recentQuotations.length === 0 ? (
+                <div className="dash-empty-box">
+                  <p>No quotations match the current search or status filter.</p>
+                  <div className="dash-empty-actions">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setQuoteSearch("");
+                        setQuoteStatusFilter("ALL");
+                      }}
+                    >
+                      Reset Filters
+                    </button>
                   </div>
                 </div>
               ) : (
@@ -960,10 +1046,17 @@ export function HomePage() {
 
               {recentPurchases.length === 0 ? (
                 <div className="dash-empty-box">
-                  <p>No purchase orders recorded yet.</p>
+                  <p>
+                    {metrics.confirmedQuotations > 0
+                      ? `No purchases recorded yet. You have ${metrics.confirmedQuotations} confirmed quotation${metrics.confirmedQuotations === 1 ? "" : "s"} ready to review, or create a purchase manually.`
+                      : "No purchase orders recorded yet. Review confirmed quotations to convert one, or create a new purchase order."}
+                  </p>
                   <div className="dash-empty-actions">
+                    <Link to="/quotations" className="btn btn-secondary btn-sm">
+                      Review Confirmed Quotations
+                    </Link>
                     <Link to="/purchases" className="btn btn-primary btn-sm">
-                      Go to Purchases
+                      Create Purchase
                     </Link>
                   </div>
                 </div>
@@ -984,8 +1077,15 @@ export function HomePage() {
                           <td>
                             <div className="dash-cell-strong">{purchase.supplierName}</div>
                             <div className="dash-cell-sub">
-                              {purchase.purchaseNumber || "Not provided"} ·{" "}
-                              {formatShortDate(purchase.purchaseDate)}
+                              <Link
+                                to={`/purchases?purchaseId=${encodeURIComponent(purchase.id)}`}
+                                className={
+                                  purchase.purchaseNumber ? "dash-row-link" : "dash-row-link-muted"
+                                }
+                              >
+                                {purchase.purchaseNumber || "Not provided"}
+                              </Link>{" "}
+                              · {formatShortDate(purchase.purchaseDate)}
                             </div>
                           </td>
                           <td className="dash-cell-nowrap">{formatPurchaseDelivery(purchase)}</td>
