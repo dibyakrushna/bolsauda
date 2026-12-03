@@ -962,8 +962,69 @@ code {
   flex: 1 1 240px;
 }
 
-.compare-table {
-  min-width: 780px;
+.compare-warnings-box {
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background: #FFFBEB;
+  border: 1px solid var(--warning-border);
+  color: #92400E;
+  font-size: 0.86rem;
+}
+
+.compare-warnings-box ul {
+  margin: 0.45rem 0 0 1.2rem;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.compare-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.compare-highlight-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  border: 1px solid var(--border);
+}
+
+.compare-highlight-winner {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.compare-highlight-warn {
+  background: #FFFBEB;
+  border-color: var(--warning-border);
+}
+
+.compare-highlight-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.compare-highlight-value {
+  font-size: 1.2rem;
+  color: var(--text-primary);
+}
+
+.compare-highlight-sub {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.compare-table,
+.compare-table-wide {
+  min-width: 1120px;
 }
 
 .compare-row-best {
@@ -978,6 +1039,46 @@ code {
   font-size: 0.76rem;
   color: var(--text-secondary);
   margin-top: 0.15rem;
+}
+
+.compare-spec-note {
+  font-size: 0.74rem;
+  color: var(--accent-text);
+  margin-top: 0.15rem;
+}
+
+.compare-muted {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.compare-discount {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.compare-landed-val {
+  font-size: 0.96rem;
+  color: var(--accent-text);
+}
+
+.compare-badge-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+.compare-methodology-note {
+  margin-bottom: 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+  .compare-highlights-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .status-select {

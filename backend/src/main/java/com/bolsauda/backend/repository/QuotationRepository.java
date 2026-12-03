@@ -36,9 +36,9 @@ public interface QuotationRepository extends JpaRepository<Quotation, UUID> {
             @Param("businessId") UUID businessId);
 
     /**
-     * Loads only confirmed quotations containing the requested product, together
-     * with the matching item, product, supplier, and business in one query.
-     * The item collection intentionally contains only the item being compared.
+     * Loads confirmed quotations containing the requested product together with all items
+     * of each matching quotation, so header charges, discounts, and taxes can be allocated
+     * fairly across multi-item quotations.
      */
     @Query("select distinct q from Quotation q " +
             "join fetch q.business " +
@@ -46,8 +46,9 @@ public interface QuotationRepository extends JpaRepository<Quotation, UUID> {
             "join fetch q.items qi " +
             "join fetch qi.product " +
             "where q.business.id = :businessId " +
-            "and qi.product.id = :productId " +
             "and q.status = com.bolsauda.backend.entity.enums.QuotationStatus.CONFIRMED " +
+            "and exists (select 1 from QuotationItem qitem " +
+            "            where qitem.quotation = q and qitem.product.id = :productId) " +
             "order by q.quotationDate desc, q.createdAt desc")
     List<Quotation> findConfirmedByBusinessIdAndProductIdForComparison(
             @Param("businessId") UUID businessId,
