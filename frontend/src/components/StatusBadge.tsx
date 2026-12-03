@@ -7,7 +7,7 @@ export function StatusBadge({ status }: StatusBadgeProps) {
   const className =
     normalized === "UP"
       ? "badge badge-up"
-      : normalized === "LOADING"
+      : normalized === "LOADING" || normalized === "DEGRADED" || normalized === "UNKNOWN"
         ? "badge badge-loading"
         : "badge badge-down";
   return <span className={className}>{normalized}</span>;
